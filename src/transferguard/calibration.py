@@ -205,6 +205,18 @@ def main():
         model.fit(X_fit, y_fit)
         training_seconds = time.perf_counter() - start_time
 
+        # Store a training-only baseline for local explanations.
+        preprocessor = model.named_steps["preprocessor"]
+        transformed_fit = preprocessor.transform(X_fit)
+
+        explanation_baseline = np.asarray(
+            transformed_fit.mean(axis=0)
+        ).reshape(-1)
+
+        transformed_feature_names = list(
+            preprocessor.get_feature_names_out()
+        )
+
         calibration_scores = model.predict_proba(X_cal)[:, 1]
         validation_scores = model.predict_proba(X_val)[:, 1]
 
@@ -240,6 +252,9 @@ def main():
                 "calibration_method": method,
                 "feature_columns": FEATURE_COLUMNS,
                 "ood_reference": ood_reference,
+                "explanation_baseline": explanation_baseline,
+                "transformed_feature_names": transformed_feature_names,
+                "model_version": f"{model_name}-{method}-v1",
             }
 
             artifact_path = (

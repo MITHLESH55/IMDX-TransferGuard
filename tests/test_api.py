@@ -49,6 +49,24 @@ def test_single_prediction(client, sample_job):
         "ALERT", "NO_ALERT", "REVIEW"
     ]
 
+    assert len(result["reasons"]) == 3
+
+    for reason in result["reasons"]:
+        assert reason["feature"]
+        assert isinstance(
+            reason["contribution_log_odds"],
+            (int, float),
+        )
+        assert reason["effect"] in [
+            "increases_risk",
+            "decreases_risk",
+            "neutral",
+        ]
+
+    assert result["model_version"] == (
+        "logistic_regression-sigmoid-v1"
+    )
+
 
 def test_unknown_tenant_returns_review(client, sample_job):
     sample_job["tenant_id"] = "UNKNOWN_TENANT_999"
@@ -93,6 +111,12 @@ def test_batch_prediction(client):
 
     assert result["total_jobs"] == 5
     assert len(result["predictions"]) == 5
+
+    for prediction in result["predictions"]:
+        assert len(prediction["reasons"]) == 3
+        assert prediction["model_version"] == (
+            "logistic_regression-sigmoid-v1"
+        )
 
 
 def test_extra_input_field_is_rejected(client, sample_job):

@@ -1,5 +1,4 @@
-
-from contextlib import asynccontextmanager
+﻿from contextlib import asynccontextmanager
 from pathlib import Path
 
 import joblib
@@ -9,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .calibration import apply_calibrator
 from .decision_engine import make_decisions
+from .local_explanations import explain_predictions
 from .ood import detect_ood
 
 
@@ -70,11 +70,19 @@ class BatchPredictionRequest(BaseModel):
     jobs: list[JobInput] = Field(min_length=1, max_length=10000)
 
 
+class FeatureReason(BaseModel):
+    feature: str
+    contribution_log_odds: float
+    effect: str
+
+
 class PredictionResult(BaseModel):
     job_id: str
     p_fail: float
     decision: int
     decision_label: str
+    reasons: list[FeatureReason]
+    model_version: str
     is_ood: bool
 
 
@@ -100,26 +108,33 @@ def predict_jobs(jobs: list[JobInput]) -> list[dict]:
     X = pd.DataFrame(records, columns=feature_columns)
 
     try:
-        # Step 1: Detect unfamiliar or out-of-range inputs.
         ood_flags = detect_ood(
             X,
             artifact["ood_reference"],
         ).tolist()
 
-        # Step 2: Generate raw model probabilities.
-        raw_probabilities = artifact["model"].predict_proba(X)[:, 1]
+        raw_probabilities = (
+            artifact["model"].predict_proba(X)[:, 1]
+        )
 
-        # Step 3: Calibrate the probabilities.
         calibrated_probabilities = apply_calibrator(
             artifact["calibration_method"],
             artifact["calibrator"],
             raw_probabilities,
         )
 
-        # Step 4: Apply cost-aware decisions and OOD review.
         decisions = make_decisions(
             calibrated_probabilities,
             ood_flags,
+        )
+
+        reasons = explain_predictions(
+            artifact["model"],
+            X,
+            artifact["explanation_baseline"],
+            artifact["transformed_feature_names"],
+            feature_columns,
+            top_n=3,
         )
 
     except (ValueError, KeyError) as exc:
@@ -134,19 +149,24 @@ def predict_jobs(jobs: list[JobInput]) -> list[dict]:
         -1: "REVIEW",
     }
 
+    model_version = artifact["model_version"]
+
     results = []
 
-    for job, probability, decision, is_ood in zip(
+    for job, probability, decision, is_ood, explanation in zip(
         jobs,
         calibrated_probabilities,
         decisions,
         ood_flags,
+        reasons,
     ):
         results.append({
             "job_id": job.job_id,
             "p_fail": round(float(probability), 6),
             "decision": int(decision),
             "decision_label": labels[decision],
+            "reasons": explanation,
+            "model_version": model_version,
             "is_ood": bool(is_ood),
         })
 
