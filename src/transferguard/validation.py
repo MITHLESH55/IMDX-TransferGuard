@@ -117,3 +117,29 @@ def tenant_holdout_split(
 
 
 
+def chronological_train_validation_split(
+    df: pd.DataFrame,
+    validation_fraction: float = 0.20,
+):
+    """Split data chronologically into model-training and validation sets."""
+
+    if not 0 < validation_fraction < 1:
+        raise ValueError("validation_fraction must be between 0 and 1.")
+
+    sorted_df = df.copy()
+    sorted_df["job_start_ts"] = pd.to_datetime(
+        sorted_df["job_start_ts"],
+        utc=True,
+        errors="raise",
+    )
+    sorted_df = sorted_df.sort_values("job_start_ts")
+
+    split_index = int(len(sorted_df) * (1 - validation_fraction))
+
+    if split_index == 0 or split_index == len(sorted_df):
+        raise ValueError("Not enough rows for the requested split.")
+
+    train_part = sorted_df.iloc[:split_index].copy()
+    validation_part = sorted_df.iloc[split_index:].copy()
+
+    return train_part, validation_part
