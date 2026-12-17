@@ -78,9 +78,10 @@ def build_models() -> dict[str, Pipeline]:
         ),
 
         "lightgbm": LGBMClassifier(
-            n_estimators=300,
+            n_estimators=200,
             learning_rate=0.05,
-            num_leaves=31,
+            num_leaves=15,
+            min_child_samples=20,
             random_state=42,
             verbosity=-1,
             n_jobs=-1,

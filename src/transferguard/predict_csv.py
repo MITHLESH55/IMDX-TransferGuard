@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import argparse
@@ -20,6 +21,7 @@ ARTIFACT_PATH = (
 )
 
 ID_COLUMN = "job_id"
+TIMESTAMP_COLUMN = "job_start_ts"
 
 
 def predict_csv(input_path: str, output_path: str) -> None:
@@ -48,7 +50,7 @@ def predict_csv(input_path: str, output_path: str) -> None:
 
     validate_feature_columns(feature_columns)
 
-    required_columns = [ID_COLUMN] + feature_columns
+    required_columns = [ID_COLUMN, TIMESTAMP_COLUMN] + feature_columns
     missing = set(required_columns) - set(df.columns)
     extra = set(df.columns) - set(required_columns)
 
@@ -70,10 +72,34 @@ def predict_csv(input_path: str, output_path: str) -> None:
     if df[ID_COLUMN].duplicated().any():
         raise ValueError("job_id values must be unique.")
 
+    # Validate that every job has a valid future timestamp.
+    timestamps = pd.to_datetime(
+        df[TIMESTAMP_COLUMN],
+        utc=True,
+        errors="coerce",
+    )
+
+    if timestamps.isna().any():
+        raise ValueError(
+            "job_start_ts contains invalid or missing timestamps."
+        )
+
+    cutoff = pd.Timestamp("2026-07-01T00:00:00Z")
+
+    if (timestamps < cutoff).any():
+        raise ValueError(
+            "All job_start_ts values must be after 2026-06-30."
+        )
+
+    # Exclude the timestamp from model input.
+    records = df.drop(columns=[TIMESTAMP_COLUMN]).to_dict(
+        orient="records"
+    )
+
     # Reuse the API's Pydantic input validation for every CSV row.
     jobs = [
         JobInput.model_validate(record)
-        for record in df.to_dict(orient="records")
+        for record in records
     ]
 
     X = pd.DataFrame(
@@ -104,7 +130,10 @@ def predict_csv(input_path: str, output_path: str) -> None:
 
     output = pd.DataFrame({
         "job_id": [job.job_id for job in jobs],
-        "p_fail": [round(float(p), 6) for p in calibrated_probabilities],
+        "p_fail": [
+            round(float(p), 6)
+            for p in calibrated_probabilities
+        ],
         "decision": [int(d) for d in decisions],
     })
 
