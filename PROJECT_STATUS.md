@@ -84,7 +84,7 @@ cd "C:\Users\mithlesh_2\Downloads\IMDX-TransferGuard-Starter\IMDX-TransferGuard"
 
 ## Known Limitations
 
-- The API has been tested locally using Docker; no public cloud deployment is claimed.
+- The API is deployed on Render at https://imdx-transferguard.onrender.com. Live /health, /predict, /predict/batch and invalid-input HTTP 422 tests passed. Local Docker verification also passed.
 - The API currently uses calibrated Logistic Regression. Tuned LightGBM performed slightly better on some validation metrics but has not replaced the API model.
 - The cost-derived threshold produces a very high alert rate on the evaluated temporal validation data.
 - Unseen tenants are routed to REVIEW under the current OOD policy.
@@ -93,5 +93,5 @@ cd "C:\Users\mithlesh_2\Downloads\IMDX-TransferGuard-Starter\IMDX-TransferGuard"
 
 ## Current State
 
-The main implementation and local verification work are complete. Final GitHub visibility and submission preparation remain.
+The implementation, clean-clone verification, local Docker tests and public Render deployment are complete. Live API endpoint tests passed. Final GitHub documentation verification and assignment submission remain.
 '@ | Set-Content -Encoding UTF8 PROJECT_STATUS.md

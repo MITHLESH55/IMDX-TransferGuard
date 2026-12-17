@@ -1,4 +1,4 @@
-﻿# Assignment Requirements Traceability
+# Assignment Requirements Traceability
 
 | Requirement                            | Implementation                                                         | Evidence / status                                                                                                                  |
 | -------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,13 +21,13 @@
 | CSV prediction command                 | `src/transferguard/predict_csv.py`                                     | `future.csv` to `pred.csv` workflow; input includes `job_id`, `job_start_ts` and 13 model features                                 |
 | Docker deployment                      | `Dockerfile`, `compose.yaml`                                           | Local Docker container built, healthy and prediction-tested                                                                        |
 | Reproducible Makefile workflow         | `Makefile`                                                             | `run`, `predict` and Docker targets; dry-run verified                                                                              |
-| Public hosted API URL                  | Not completed                                                          | Local Docker is the stand-in; no public deployment is claimed                                                                      |
+| Public hosted API URL                  | Completed — deployed on Render at https://imdx-transferguard.onrender.com; /health, /docs, /predict and /predict/batch verified                                                          | Public Render deployment verified; local Docker deployment also verified                                                                      |
 | Written decisions and limitations      | `decisions.md`                                                         | Six decision questions answered using measured results                                                                             |
 | AI assistance disclosure               | `ai_usage_log.md`                                                      | Actual assistance and observed corrections documented                                                                              |
 
 ## Known outstanding items and limitations
 
-- No public cloud API deployment has been completed. Local Docker is the documented stand-in.
+- Public API deployed on Render at https://imdx-transferguard.onrender.com. Live health, single prediction, batch prediction and HTTP 422 validation verified. Free-tier cold starts may occur.
 - The final chronological holdout of 8,000 rows remains reserved; no final-holdout performance claim is made.
 - The cost-derived alert policy produces a very high alert rate on temporal validation. This is documented as an operational limitation.
 - Tenant-held-out validation sends all records to REVIEW because the tenants are unfamiliar. A production onboarding/review workflow is not implemented.

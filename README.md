@@ -1,4 +1,4 @@
-<div align="center">
+ <div align="center">
 
 # 🛡️ IMDX TransferGuard
 
@@ -11,7 +11,7 @@
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Tests](https://img.shields.io/badge/Tests-42%20passed-brightgreen?style=for-the-badge)
 
-[Overview](#-overview) • [Architecture](#%EF%B8%8F-architecture) • [Results](#-model-results) • [Quick Start](#-quick-start) • [API](#-api) • [Limitations](#%EF%B8%8F-limitations-and-assumptions)
+[Overview](#-overview) • [Architecture](#️-architecture) • [Results](#-model-results) • [Quick Start](#-quick-start) • [API](#-api) • [Limitations](#️-limitations-and-assumptions)
 
 </div>
 
@@ -21,16 +21,16 @@
 
 IMDX TransferGuard predicts the probability that a data-transfer job will fail, **using only information available at job start**. It returns a calibrated probability and a cost-aware decision: **ALERT**, **NO_ALERT** or **REVIEW**.
 
-| ✨ Capability | What is implemented |
-|---|---|
-| 🔍 Data quality | Dataset audit and leakage analysis |
-| 🧪 Validation | Chronological and tenant-held-out evaluation |
-| 🤖 Modeling | Baseline, Logistic Regression and LightGBM (4 configurations) |
-| 🎯 Calibration | Sigmoid and isotonic |
-| 💰 Decisions | Cost-aware engine with OOD-based REVIEW |
-| 🧠 Explainability | Global and local SHAP explanations |
-| 📈 Monitoring | Offline PSI and KS drift analysis |
-| 🚀 Serving | FastAPI (single and batch), CSV inference, local Docker |
+| ✨ Capability     | What is implemented                                                            |
+| ----------------- | ------------------------------------------------------------------------------ |
+| 🔍 Data quality   | Dataset audit and leakage analysis                                             |
+| 🧪 Validation     | Chronological and tenant-held-out evaluation                                   |
+| 🤖 Modeling       | Baseline, Logistic Regression and LightGBM (4 configurations)                  |
+| 🎯 Calibration    | Sigmoid and isotonic                                                           |
+| 💰 Decisions      | Cost-aware engine with OOD-based REVIEW                                        |
+| 🧠 Explainability | Global and local SHAP explanations                                             |
+| 📈 Monitoring     | Offline PSI and KS drift analysis                                              |
+| 🚀 Serving        | FastAPI (single and batch), CSV inference, Docker and public Render deployment |
 
 ---
 
@@ -67,12 +67,12 @@ flowchart TD
 
 The supplied synthetic dataset has **40,000 rows**, **20 columns** and a failure rate of about **20.45%**. The target is `failed` (1 = failure, 0 = success).
 
-| Feature group | Columns |
-|---|---|
-| **Categorical (5)** | `tenant_id`, `file_type`, `protocol`, `source`, `region` |
-| **Numerical (8)** | `size_mb`, `hour_of_day`, `day_of_week`, `concurrent_jobs`, `queue_depth`, `dest_latency_ms`, `chunk_size_mb`, `quota_warning` |
-| **Excluded (post-completion leakage)** | `actual_duration_s`, `retry_count`, `partial_bytes_transferred`, `error_code` |
-| **Identifier only** | `job_id` |
+| Feature group                          | Columns                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Categorical (5)**                    | `tenant_id`, `file_type`, `protocol`, `source`, `region`                                                                       |
+| **Numerical (8)**                      | `size_mb`, `hour_of_day`, `day_of_week`, `concurrent_jobs`, `queue_depth`, `dest_latency_ms`, `chunk_size_mb`, `quota_warning` |
+| **Excluded (post-completion leakage)** | `actual_duration_s`, `retry_count`, `partial_bytes_transferred`, `error_code`                                                  |
+| **Identifier only**                    | `job_id`                                                                                                                       |
 
 ---
 
@@ -96,24 +96,24 @@ flowchart LR
 
 ### Calibration comparison (chronological validation)
 
-| Model | Calibration | ROC-AUC ↑ | PR-AUC ↑ | Brier ↓ | ECE ↓ |
-|---|---|---:|---:|---:|---:|
-| Logistic Regression **(served by API)** | Sigmoid | 0.6027 | 0.2865 | 0.1610 | **0.0048** |
-| Logistic Regression | Isotonic | 0.6013 | 0.2723 | 0.1614 | 0.0070 |
-| Tuned LightGBM | Sigmoid | **0.6146** | **0.2866** | **0.1605** | 0.0049 |
-| Tuned LightGBM | Isotonic | 0.6133 | 0.2760 | **0.1605** | 0.0055 |
-| Dummy baseline | Sigmoid | 0.5000 | 0.2083 | 0.1649 | 0.0058 |
+| Model                                   | Calibration |  ROC-AUC ↑ |   PR-AUC ↑ |    Brier ↓ |      ECE ↓ |
+| --------------------------------------- | ----------- | ---------: | ---------: | ---------: | ---------: |
+| Logistic Regression **(served by API)** | Sigmoid     |     0.6027 |     0.2865 |     0.1610 | **0.0048** |
+| Logistic Regression                     | Isotonic    |     0.6013 |     0.2723 |     0.1614 |     0.0070 |
+| Tuned LightGBM                          | Sigmoid     | **0.6146** | **0.2866** | **0.1605** |     0.0049 |
+| Tuned LightGBM                          | Isotonic    |     0.6133 |     0.2760 | **0.1605** |     0.0055 |
+| Dummy baseline                          | Sigmoid     |     0.5000 |     0.2083 |     0.1649 |     0.0058 |
 
 > **Why Logistic Regression is served:** Tuned LightGBM scores slightly higher on ROC-AUC, PR-AUC and Brier. The API keeps Logistic Regression so the tested API, explanation baseline, SHAP `LinearExplainer` and Docker artifact stay consistent. LightGBM remains an evaluated candidate.
 
 ### LightGBM tuning (selected by PR-AUC)
 
-| Configuration | ROC-AUC | PR-AUC | Brier |
-|---|---:|---:|---:|
-| Baseline | 0.6072 | 0.2764 | 0.1622 |
+| Configuration       |    ROC-AUC |     PR-AUC |      Brier |
+| ------------------- | ---------: | ---------: | ---------: |
+| Baseline            |     0.6072 |     0.2764 |     0.1622 |
 | **Smaller tree ✅** | **0.6160** | **0.2892** | **0.1604** |
-| Lower learning rate | 0.6066 | 0.2775 | 0.1619 |
-| Larger tree | 0.5944 | 0.2704 | 0.1645 |
+| Lower learning rate |     0.6066 |     0.2775 |     0.1619 |
+| Larger tree         |     0.5944 |     0.2704 |     0.1645 |
 
 **Selected parameters:** `n_estimators=200`, `learning_rate=0.05`, `num_leaves=15`, `min_child_samples=20`. The final holdout was not used for tuning.
 
@@ -121,11 +121,11 @@ flowchart LR
 
 ## 💰 Cost-Aware Decision Policy
 
-| Outcome | Cost |
-|---|---:|
-| Missed failure | 20 |
-| False alarm | 2 |
-| Human review | 4 |
+| Outcome        | Cost |
+| -------------- | ---: |
+| Missed failure |   20 |
+| False alarm    |    2 |
+| Human review   |    4 |
 
 For a calibrated failure probability `p`:
 
@@ -156,11 +156,11 @@ The OOD reference is fitted only on model-fitting data. It flags unfamiliar cate
 
 Drift is measured offline between fitting data and a later validation population, using the **Population Stability Index (PSI)** and **Kolmogorov-Smirnov (KS)** tests for numerical features.
 
-| PSI value | Drift level |
-|---|---|
-| Below 0.10 | 🟢 LOW |
+| PSI value          | Drift level |
+| ------------------ | ----------- |
+| Below 0.10         | 🟢 LOW      |
 | 0.10 to below 0.20 | 🟡 MODERATE |
-| 0.20 or above | 🔴 HIGH |
+| 0.20 or above      | 🔴 HIGH     |
 
 These are practical thresholds, not guarantees. SHAP contributions are in log-odds space and are **not causal effects**.
 
@@ -211,11 +211,11 @@ python -m src.transferguard.predict_csv --input future.csv --output pred.csv
 mingw32-make predict INPUT=future.csv OUTPUT=pred.csv
 ```
 
-| | Details |
-|---|---|
-| **Input (exactly 15 columns)** | `job_id`, `job_start_ts` and the 13 model features |
-| **Timestamp rule** | `job_start_ts` must be UTC-convertible and on or after 2026-07-01 00:00 UTC. It is validated, not used as a feature. |
-| **Output** | `job_id`, `p_fail`, `decision` (1, 0 or -1) |
+|                                | Details                                                                                                              |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| **Input (exactly 15 columns)** | `job_id`, `job_start_ts` and the 13 model features                                                                   |
+| **Timestamp rule**             | `job_start_ts` must be UTC-convertible and on or after 2026-07-01 00:00 UTC. It is validated, not used as a feature. |
+| **Output**                     | `job_id`, `p_fail`, `decision` (1, 0 or -1)                                                                          |
 
 ---
 
@@ -225,14 +225,31 @@ mingw32-make predict INPUT=future.csv OUTPUT=pred.csv
 python -m uvicorn src.transferguard.api:app --reload
 ```
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/health` | Health check |
-| `POST` | `/predict` | Single-job prediction |
+| Method | Endpoint         | Purpose                              |
+| ------ | ---------------- | ------------------------------------ |
+| `GET`  | `/health`        | Health check                         |
+| `POST` | `/predict`       | Single-job prediction                |
 | `POST` | `/predict/batch` | Batch prediction (up to 10,000 jobs) |
-| `GET` | `/docs` | Interactive API documentation |
+| `GET`  | `/docs`          | Interactive API documentation        |
 
 Inputs are validated with Pydantic and unexpected fields are rejected. Responses include the calibrated probability and the top three feature contributions.
+
+### 🌐 Public API Deployment
+
+The API is publicly deployed on Render:
+
+- **API Base URL:** https://imdx-transferguard.onrender.com
+- **Swagger documentation:** https://imdx-transferguard.onrender.com/docs
+- **Health check:** https://imdx-transferguard.onrender.com/health
+
+The following live API checks were verified successfully:
+
+- Health endpoint returned `healthy` and `model_loaded: true`.
+- Single-job prediction returned HTTP 200.
+- Two-job batch prediction returned HTTP 200.
+- Invalid input (`hour_of_day = 25`) returned HTTP 422 as expected.
+
+**Deployment note:** The service uses Render's free instance. It may sleep after inactivity, resulting in cold-start delays.
 
 ---
 
@@ -248,7 +265,7 @@ curl http://localhost:8000/health
 docker compose down   # stop
 ```
 
-Deployment was verified locally. No public cloud URL has been provisioned.
+Local Docker deployment was verified successfully. The public API is additionally deployed on Render, as documented above.
 
 ---
 
@@ -261,9 +278,9 @@ python -m pytest -q
 **Latest verified result: 42 passed.**
 
 | 1,000-row batch benchmark (local, earlier run) | Approx. time |
-|---|---:|
-| In-process TestClient | 0.0342 s |
-| Docker HTTP | 0.2838 s |
+| ---------------------------------------------- | -----------: |
+| In-process TestClient                          |     0.0342 s |
+| Docker HTTP                                    |     0.2838 s |
 
 These are local functional measurements, not production load guarantees.
 
@@ -276,7 +293,8 @@ These are local functional measurements, not production load guarantees.
 - The alert policy is highly aggressive under the supplied costs.
 - OOD detection relies on known categories and training ranges, so it cannot catch every unfamiliar scenario.
 - Tenant-held-out evaluation routes unseen tenants to REVIEW.
-- Drift monitoring is offline, and no live monitoring or public deployment is claimed.
+- Drift monitoring is offline; continuous live drift monitoring is not implemented.
+- The prediction API is publicly deployed on Render. The free instance may have cold starts.
 - SHAP contributions are not causal explanations.
 - The review workflow, human feedback and real operating costs need real-world validation.
 

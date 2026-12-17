@@ -1,4 +1,4 @@
-﻿# Assumptions, Constraints and Stand-ins
+# Assumptions, Constraints and Stand-ins
 
 ## Data and prediction assumptions
 
@@ -53,8 +53,8 @@ The current drift analysis is offline and does not implement continuous monitori
 
 | Requested capability | Current implementation | Limitation |
 |---|---|---|
-| Public prediction API | FastAPI application tested locally and in Docker | No public cloud URL has been deployed |
-| Container deployment | Dockerfile and Docker Compose | Requires a host with Docker; local deployment only |
+| Public prediction API | FastAPI application tested locally and in Docker | Public Render URL: https://imdx-transferguard.onrender.com; free-tier cold starts may occur |
+| Container deployment | Dockerfile and Docker Compose | Local Docker verified; public API is additionally deployed on Render |
 | Batch API performance | 1,000-row batch tested in Docker | Local benchmark is not a production network-load guarantee |
 | Model artifact availability | Calibrated Logistic Regression artifact tracked in the repository | Artifact is specific to the current training run and must be regenerated when the model is retrained |
 | Live drift monitoring | Offline PSI and KS comparison | No scheduled monitoring service |
