@@ -1,214 +1,179 @@
-# IMDX TransferGuard
-**Intelligent Data Transfer Failure Prediction & Early-Warning System**
+<div align="center">
 
-IMDX TransferGuard predicts the probability of a data-transfer job failing using information available at job start. It provides calibrated probabilities, cost-aware decisions, out-of-distribution (OOD) detection, feature explanations, drift analysis, CSV inference, and a FastAPI service.
+# 🛡️ IMDX TransferGuard
 
-## Architecture
+### Intelligent Data Transfer Failure Prediction & Early-Warning System
 
-```text
-   +----------------------------------------+
-  /                                        /|
- +----------------------------------------+ |
- | 1. INPUT                               | +
- |    API request or CSV file             |/
- +----------------------------------------+
-                     |
-                     v
-   +----------------------------------------+
-  /                                        /|
- +----------------------------------------+ |
- | 2. FEATURES                            | +
- |    13 prediction-time features         |/
- +----------------------------------------+
-                     |
-                     v
-   +----------------------------------------+
-  /                                        /|
- +----------------------------------------+ |
- | 3. MODEL                               | +
- |    Logistic Regression + sigmoid       |/
- +----------------------------------------+
-                     |
-                     v
-   +----------------------------------------+
-  /                                        /|
- +----------------------------------------+ |
- | 4. DECISION                            | +
- |    OOD check + cost-aware policy       |/
- +----------------------------------------+
-                     |
-                     v
-   +----------------------------------------+
-  /                                        /|
- +----------------------------------------+ |
- | 5. OUTPUT                              | +
- |    ALERT / NO_ALERT / REVIEW           |/
- +----------------------------------------+
-```
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
+![LightGBM](https://img.shields.io/badge/LightGBM-2E7D32?style=for-the-badge)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-42%20passed-brightgreen?style=for-the-badge)
 
-## 1. Project status
-Implemented:
-- Dataset audit and leakage analysis.
-- Chronological and tenant-held-out validation.
-- Baseline, Logistic Regression, and LightGBM model comparison.
-- Four-configuration LightGBM tuning experiment.
-- Sigmoid and isotonic probability calibration.
-- Cost-aware decision engine.
-- OOD detection and REVIEW decisions.
-- SHAP-based global and local explanations.
-- PSI and KS drift analysis.
-- FastAPI single and batch prediction.
-- CSV inference with future timestamp validation.
-- Automated tests and local Docker deployment.
+[Overview](#-overview) • [Architecture](#%EF%B8%8F-architecture) • [Results](#-model-results) • [Quick Start](#-quick-start) • [API](#-api) • [Limitations](#%EF%B8%8F-limitations-and-assumptions)
 
-The final chronological holdout of 8,000 rows remains reserved. Its performance is not claimed.
+</div>
 
-## 2. Dataset and feature contract
-The supplied dataset contains 40,000 rows, 20 columns, and an observed failure rate of approximately 20.45%.
+---
 
-The model uses 13 prediction-time features.
+## 📌 Overview
 
-**Categorical:** `tenant_id`, `file_type`, `protocol`, `source`, `region`
+IMDX TransferGuard predicts the probability that a data-transfer job will fail, **using only information available at job start**. It returns a calibrated probability and a cost-aware decision: **ALERT**, **NO_ALERT** or **REVIEW**.
 
-**Numerical:** `size_mb`, `hour_of_day`, `day_of_week`, `concurrent_jobs`, `queue_depth`, `dest_latency_ms`, `chunk_size_mb`, `quota_warning`
-
-`job_id` is an identifier, not a model feature.
-
-The following post-completion fields are excluded: `actual_duration_s`, `retry_count`, `partial_bytes_transferred`, `error_code`
-
-The target is `failed` (1 = failure, 0 = success).
-
-## 3. Validation strategy
-The primary evaluation uses chronological validation.
-
-- Latest 20%: 8,000-row final holdout.
-- Development data: 32,000 rows.
-- Model fitting: 20,480 rows.
-- Calibration: 5,120 rows.
-- Validation: 6,400 rows.
-
-```text
-    +-------------+-------------+-------------+-------------+
-   /             /             /             /             /|
-  +-------------+-------------+-------------+-------------+ |
-  |  MODEL FIT  | CALIBRATION | VALIDATION  |   HOLDOUT   | +
-  |   20,480    |    5,120    |    6,400    |    8,000    |/
-  +-------------+-------------+-------------+-------------+
-   older -----------------------------------------> newer
-```
-
-A tenant-held-out experiment also uses 48 training tenants and 12 held-out tenants, with no tenant overlap.
-
-Random splitting is included only as a comparison, not as the primary estimate of future performance.
-
-## 4. Model training and tuning
-Three model types are compared:
-- DummyClassifier baseline.
-- Logistic Regression.
-- LightGBM.
-
-LightGBM was evaluated using four configurations on the chronological development validation set.
-
-The selected configuration by PR-AUC was:
-
-| Parameter | Value |
+| ✨ Capability | What is implemented |
 |---|---|
-| n_estimators | 200 |
-| learning_rate | 0.05 |
-| num_leaves | 15 |
-| min_child_samples | 20 |
+| 🔍 Data quality | Dataset audit and leakage analysis |
+| 🧪 Validation | Chronological and tenant-held-out evaluation |
+| 🤖 Modeling | Baseline, Logistic Regression and LightGBM (4 configurations) |
+| 🎯 Calibration | Sigmoid and isotonic |
+| 💰 Decisions | Cost-aware engine with OOD-based REVIEW |
+| 🧠 Explainability | Global and local SHAP explanations |
+| 📈 Monitoring | Offline PSI and KS drift analysis |
+| 🚀 Serving | FastAPI (single and batch), CSV inference, local Docker |
 
-Tuning results:
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TD
+    A["📥 Input<br/>API request or CSV file"] --> B["🧩 Features<br/>13 prediction-time features"]
+    B --> C["🤖 Model<br/>Logistic Regression + Sigmoid"]
+    C --> D["⚖️ Decision<br/>OOD check + cost-aware policy"]
+    D --> E["🚨 ALERT"]
+    D --> F["✅ NO_ALERT"]
+    D --> G["👤 REVIEW"]
+```
+
+## 🔄 End-to-End Pipeline
+
+```mermaid
+flowchart TD
+    A["Data Audit + Leakage Check"] --> B["Chronological Split"]
+    B --> C["Model Fit"]
+    B --> D["Calibration"]
+    B --> E["Validation"]
+    C --> F["Calibrated Model"]
+    D --> F
+    E --> G["Policy Evaluation + SHAP + Drift"]
+    F --> G
+    F --> H["FastAPI / CSV Inference"]
+```
+
+---
+
+## 📊 Dataset and Feature Contract
+
+The supplied synthetic dataset has **40,000 rows**, **20 columns** and a failure rate of about **20.45%**. The target is `failed` (1 = failure, 0 = success).
+
+| Feature group | Columns |
+|---|---|
+| **Categorical (5)** | `tenant_id`, `file_type`, `protocol`, `source`, `region` |
+| **Numerical (8)** | `size_mb`, `hour_of_day`, `day_of_week`, `concurrent_jobs`, `queue_depth`, `dest_latency_ms`, `chunk_size_mb`, `quota_warning` |
+| **Excluded (post-completion leakage)** | `actual_duration_s`, `retry_count`, `partial_bytes_transferred`, `error_code` |
+| **Identifier only** | `job_id` |
+
+---
+
+## 🧪 Validation Strategy
+
+The primary evaluation is **chronological**: older data trains the model and newer data tests it.
+
+```mermaid
+flowchart LR
+    A["Model Fit<br/>20,480 rows"] --> B["Calibration<br/>5,120 rows"] --> C["Validation<br/>6,400 rows"] --> D["🔒 Final Holdout<br/>8,000 rows (latest 20%)"]
+```
+
+- **Development data:** 32,000 rows (fit, calibration and validation).
+- **Final holdout:** reserved and unused, so no performance is claimed on it.
+- **Tenant-held-out experiment:** 48 training tenants and 12 held-out tenants, with no overlap.
+- **Random split:** included only as a comparison, not as the estimate of future performance.
+
+---
+
+## 🏆 Model Results
+
+### Calibration comparison (chronological validation)
+
+| Model | Calibration | ROC-AUC ↑ | PR-AUC ↑ | Brier ↓ | ECE ↓ |
+|---|---|---:|---:|---:|---:|
+| Logistic Regression **(served by API)** | Sigmoid | 0.6027 | 0.2865 | 0.1610 | **0.0048** |
+| Logistic Regression | Isotonic | 0.6013 | 0.2723 | 0.1614 | 0.0070 |
+| Tuned LightGBM | Sigmoid | **0.6146** | **0.2866** | **0.1605** | 0.0049 |
+| Tuned LightGBM | Isotonic | 0.6133 | 0.2760 | **0.1605** | 0.0055 |
+| Dummy baseline | Sigmoid | 0.5000 | 0.2083 | 0.1649 | 0.0058 |
+
+> **Why Logistic Regression is served:** Tuned LightGBM scores slightly higher on ROC-AUC, PR-AUC and Brier. The API keeps Logistic Regression so the tested API, explanation baseline, SHAP `LinearExplainer` and Docker artifact stay consistent. LightGBM remains an evaluated candidate.
+
+### LightGBM tuning (selected by PR-AUC)
 
 | Configuration | ROC-AUC | PR-AUC | Brier |
-|---|---|---|---|
+|---|---:|---:|---:|
 | Baseline | 0.6072 | 0.2764 | 0.1622 |
-| Smaller tree | 0.6160 | 0.2892 | 0.1604 |
+| **Smaller tree ✅** | **0.6160** | **0.2892** | **0.1604** |
 | Lower learning rate | 0.6066 | 0.2775 | 0.1619 |
 | Larger tree | 0.5944 | 0.2704 | 0.1645 |
 
-The final chronological holdout was not used for tuning.
+**Selected parameters:** `n_estimators=200`, `learning_rate=0.05`, `num_leaves=15`, `min_child_samples=20`. The final holdout was not used for tuning.
 
-## 5. Calibration results
-Both sigmoid and isotonic calibration were evaluated.
+---
 
-| Model | Calibration | ROC-AUC | PR-AUC | Brier | ECE |
-|---|---|---|---|---|---|
-| Logistic Regression | Sigmoid | 0.6027 | 0.2865 | 0.1610 | 0.0048 |
-| Logistic Regression | Isotonic | 0.6013 | 0.2723 | 0.1614 | 0.0070 |
-| Tuned LightGBM | Sigmoid | 0.6146 | 0.2866 | 0.1605 | 0.0049 |
-| Tuned LightGBM | Isotonic | 0.6133 | 0.2760 | 0.1605 | 0.0055 |
-| Dummy | Sigmoid | 0.5000 | 0.2083 | 0.1649 | 0.0058 |
+## 💰 Cost-Aware Decision Policy
 
-Tuned LightGBM has the strongest validation ROC-AUC and slightly higher PR-AUC than Logistic Regression. Its sigmoid calibration also has a slightly lower Brier score.
+| Outcome | Cost |
+|---|---:|
+| Missed failure | 20 |
+| False alarm | 2 |
+| Human review | 4 |
 
-The API currently uses Logistic Regression with sigmoid calibration. This keeps the tested API, stored explanation baseline, SHAP LinearExplainer, and Docker artifact consistent. LightGBM remains a separately evaluated candidate rather than an unverified API replacement.
-
-## 6. Cost-aware decision policy
-The supplied cost assumptions are:
-- Missed failure: 20
-- False alarm: 2
-- Human review: 4
-
-For a calibrated failure probability p:
+For a calibrated failure probability `p`:
 
 ```text
-Alert cost    = 2 × (1 - p)
+Alert cost    = 2 × (1 − p)
 No-alert cost = 20 × p
+Threshold     = 2 / (20 + 2) = 0.0909 (9.09%)
 ```
 
-The theoretical alert threshold is: 2 / (20 + 2) = 0.0909 (9.09%).
-
-Decisions: `1` = ALERT, `0` = NO_ALERT, `-1` = REVIEW
-
-```text
-                    +----------------+
-                    |   JOB INPUT    |
-                    +----------------+
-                            |
-                            v
-                    +----------------+   yes   +-------------+
-                    |      OOD?      |-------->| REVIEW (-1) |
-                    +----------------+         +-------------+
-                            | no
-                            v
-                    +----------------+
-                    |  p vs. 9.09%   |
-                    +----------------+
-                      |            |
-                 above|            |below
-                      v            v
-               +-----------+  +--------------+
-               | ALERT (1) |  | NO_ALERT (0) |
-               +-----------+  +--------------+
+```mermaid
+flowchart TD
+    A["Job Input"] --> B{"Out of distribution?"}
+    B -- Yes --> C["👤 REVIEW (-1)"]
+    B -- No --> D{"p above 9.09%?"}
+    D -- Yes --> E["🚨 ALERT (1)"]
+    D -- No --> F["✅ NO_ALERT (0)"]
 ```
 
-OOD inputs are routed to REVIEW. This is an explicit safety override, not the result of ordinary minimum-cost selection: the review cost of 4 exceeds the minimum of the alert and no-alert costs under the supplied 20:2 assumptions.
+OOD routing to REVIEW is an explicit **safety override**, not a minimum-cost choice: the review cost of 4 is higher than the cheaper of the two automatic actions.
 
-The temporal validation alert rate is approximately 99.9% for the calibrated models. This is an important limitation: the current cost assumptions produce a highly aggressive alert policy.
+> ⚠️ **Key finding:** the validation alert rate is about **99.9%** for the calibrated models. The supplied 20:2 cost ratio produces a very aggressive alert policy, which should be revisited with real operational costs.
 
-## 7. OOD and drift monitoring
-The OOD reference is fitted only on model-fitting data.
+---
 
-It detects:
-- Unfamiliar categorical values.
-- Numerical values outside the fitting-data minimum and maximum.
+## 📈 OOD and Drift Monitoring
 
-Drift monitoring compares fitting data with a later validation population using:
-- Population Stability Index (PSI).
-- Kolmogorov-Smirnov (KS) tests for numerical features.
+The OOD reference is fitted only on model-fitting data. It flags unfamiliar categorical values and numerical values outside the fitting-data range.
 
-PSI thresholds:
-- Below 0.10: LOW
-- 0.10 to below 0.20: MODERATE
-- 0.20 or above: HIGH
+Drift is measured offline between fitting data and a later validation population, using the **Population Stability Index (PSI)** and **Kolmogorov-Smirnov (KS)** tests for numerical features.
 
-These are practical monitoring thresholds, not universal guarantees. Drift analysis is offline; continuous production monitoring is not implemented.
+| PSI value | Drift level |
+|---|---|
+| Below 0.10 | 🟢 LOW |
+| 0.10 to below 0.20 | 🟡 MODERATE |
+| 0.20 or above | 🔴 HIGH |
 
-SHAP contributions are expressed in model log-odds space. They are model explanations, not causal effects.
+These are practical thresholds, not guarantees. SHAP contributions are in log-odds space and are **not causal effects**.
 
-## 8. Setup
-Windows PowerShell:
+---
+
+## 🚀 Quick Start
+
+```bash
+git clone https://github.com/MITHLESH55/IMDX-TransferGuard.git
+cd IMDX-TransferGuard
+```
+
+**Windows PowerShell**
 
 ```powershell
 py -m venv .venv
@@ -217,7 +182,7 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-macOS/Linux:
+**macOS / Linux**
 
 ```bash
 python3 -m venv .venv
@@ -225,120 +190,101 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## 9. Reproduce the workflow
-The complete workflow is available through GNU Make:
+### Reproduce the full workflow
 
 ```bash
-make run
+make run             # GNU Make
+mingw32-make run     # Windows with MinGW
 ```
 
-On this Windows setup, GNU Make is installed as mingw32-make:
+It runs: data audit → LightGBM tuning → candidate training → calibration → reliability diagrams → policy evaluation → SHAP → drift analysis → validation strategy comparison.
 
-```powershell
-mingw32-make run
-```
+Individual modules run with `python -m src.transferguard.MODULE_NAME`. Reports are written to `reports/` and model artifacts to `artifacts/`.
 
-The workflow runs:
-1. Data audit.
-2. LightGBM tuning.
-3. Candidate model training.
-4. Calibration.
-5. Reliability diagrams.
-6. Operational policy evaluation.
-7. SHAP explanations.
-8. Drift analysis.
-9. Validation strategy comparison.
+---
 
-Individual modules can also be run with `python -m src.transferguard.MODULE_NAME`.
-
-Generated reports are written under `reports/` and model artifacts under `artifacts/`.
-
-## 10. CSV prediction
-The input CSV must contain exactly 15 columns:
-- `job_id`
-- `job_start_ts`
-- The 13 prediction-time model features.
-
-`job_start_ts` must be a valid UTC-convertible timestamp on or after 2026-07-01 00:00 UTC. It is validated but excluded from model features.
-
-Example:
+## 📄 CSV Prediction
 
 ```bash
 python -m src.transferguard.predict_csv --input future.csv --output pred.csv
-```
-
-Or:
-
-```powershell
+# or
 mingw32-make predict INPUT=future.csv OUTPUT=pred.csv
 ```
 
-The output contains exactly: `job_id`, `p_fail`, `decision`
+| | Details |
+|---|---|
+| **Input (exactly 15 columns)** | `job_id`, `job_start_ts` and the 13 model features |
+| **Timestamp rule** | `job_start_ts` must be UTC-convertible and on or after 2026-07-01 00:00 UTC. It is validated, not used as a feature. |
+| **Output** | `job_id`, `p_fail`, `decision` (1, 0 or -1) |
 
-Decision codes are 1, 0, and -1.
+---
 
-## 11. API
-Start locally:
+## 🔌 API
 
 ```bash
 python -m uvicorn src.transferguard.api:app --reload
 ```
 
-Endpoints:
-- `GET /health`
-- `POST /predict`
-- `POST /predict/batch`
-- `GET /docs`
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/health` | Health check |
+| `POST` | `/predict` | Single-job prediction |
+| `POST` | `/predict/batch` | Batch prediction (up to 10,000 jobs) |
+| `GET` | `/docs` | Interactive API documentation |
 
-The API validates inputs with Pydantic, rejects unexpected fields, returns calibrated probabilities and the top three feature contributions, and supports batches up to 10,000 jobs.
+Inputs are validated with Pydantic and unexpected fields are rejected. Responses include the calibrated probability and the top three feature contributions.
 
-## 12. Docker
-The calibrated Logistic Regression artifact must exist before building the Docker image.
+---
 
-```powershell
+## 🐳 Docker
+
+The calibrated Logistic Regression artifact must exist before building the image.
+
+```bash
 docker compose build
 docker compose up -d
 docker compose ps
-Invoke-RestMethod http://localhost:8000/health
+curl http://localhost:8000/health
+docker compose down   # stop
 ```
 
-Stop:
+Deployment was verified locally. No public cloud URL has been provisioned.
 
-```powershell
-docker compose down
-```
+---
 
-Docker deployment was verified locally. A public cloud deployment URL has not been provisioned.
-
-## 13. Tests and performance
-Run:
+## ✅ Tests and Performance
 
 ```bash
 python -m pytest -q
 ```
 
-Latest verified test result: 42 passed.
+**Latest verified result: 42 passed.**
 
-The 1,000-row batch API was benchmarked locally:
-- In-process TestClient: approximately 0.0342 seconds in an earlier run.
-- Docker HTTP batch: approximately 0.2838 seconds in an earlier run.
+| 1,000-row batch benchmark (local, earlier run) | Approx. time |
+|---|---:|
+| In-process TestClient | 0.0342 s |
+| Docker HTTP | 0.2838 s |
 
-These are local functional measurements, not production network-load guarantees.
+These are local functional measurements, not production load guarantees.
 
-## 14. Limitations and assumptions
+---
+
+## ⚠️ Limitations and Assumptions
+
 - Evaluation uses the supplied synthetic dataset, not live customer data.
 - The final chronological holdout remains unused.
-- The alert policy is highly aggressive under the supplied cost assumptions.
-- OOD detection uses known categories and numeric training ranges; it cannot identify every unfamiliar scenario.
+- The alert policy is highly aggressive under the supplied costs.
+- OOD detection relies on known categories and training ranges, so it cannot catch every unfamiliar scenario.
 - Tenant-held-out evaluation routes unseen tenants to REVIEW.
-- Drift monitoring is offline.
+- Drift monitoring is offline, and no live monitoring or public deployment is claimed.
 - SHAP contributions are not causal explanations.
-- No public cloud deployment or live monitoring service is claimed.
-- Review workflow, human feedback, and real operational costs require real-world validation.
+- The review workflow, human feedback and real operating costs need real-world validation.
 
-See `decisions.md` and `assumptions.md` for detailed decisions and limitations.
+See [`decisions.md`](decisions.md) and [`assumptions.md`](assumptions.md) for details.
 
-## 15. Main repository structure
+---
+
+## 📁 Repository Structure
 
 ```text
 IMDX-TransferGuard/
