@@ -1,0 +1,7 @@
+services:
+  transferguard-api:
+    build: .
+    container_name: transferguard-api
+    ports:
+      - "8000:8000"
+    restart: unless-stopped

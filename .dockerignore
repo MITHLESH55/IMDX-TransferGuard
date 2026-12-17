@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+venv
+__pycache__
+.pytest_cache
+.coverage
+.env
+.vscode
+.idea
+data/
+reports/
+tests/
+*.csv
+artifacts/*
+!artifacts/logistic_regression_sigmoid_calibrated.joblib
