@@ -1,0 +1,4 @@
+job_id,job_start_ts,tenant_id,file_type,protocol,source,region,size_mb,hour_of_day,day_of_week,concurrent_jobs,queue_depth,dest_latency_ms,chunk_size_mb,quota_warning
+FUTURE001,2026-07-01 10:00:00+00:00,tenant_001,csv,sftp,upload,us-east-1,120,10,1,3,5,45,16,0
+FUTURE002,2026-07-01 11:00:00+00:00,tenant_002,parquet,s3,scheduled,eu-west-1,850,15,3,8,12,180,32,1
+FUTURE003,2026-07-01 12:00:00+00:00,tenant_NEW_UNKNOWN,csv,sftp,upload,us-east-1,200,12,2,4,6,60,16,0
